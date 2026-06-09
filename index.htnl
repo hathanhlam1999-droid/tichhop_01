@@ -1,0 +1,205 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  LayoutDashboard, Building2, Search, RefreshCw, Download, 
+  Menu, X, Save, Calendar
+} from 'lucide-react';
+
+const INITIAL_DATA = [
+  { id: 1, mst: '0101234567', name: 'Công ty CP Công nghệ ABC', system: 'MySign', field: 'Giáo dục', status: 'Hoàn thành tích hợp', startDate: '2026-01-01', endDate: '2026-02-15', admin: 'Nguyễn Văn A', email: 'a@abc.com', phone: '0901234567', city: 'Hà Nội' },
+  { id: 2, mst: '0309876543', name: 'TNHH Thương mại XYZ', system: 'Hóa đơn điện tử', field: 'Tài chính-Ngân hàng', status: 'Đang tích hợp', startDate: '2026-03-10', endDate: '-', admin: 'Trần Thị B', email: 'b@xyz.com', phone: '0912345678', city: 'TP.HCM' },
+  { id: 3, mst: '0205556666', name: 'Công ty Bảo hiểm PVI', system: 'Hợp đồng điện tử', field: 'Bảo hiểm', status: 'Chưa tích hợp', startDate: '2026-05-01', endDate: '-', admin: 'Lê Văn C', email: 'c@pvi.com', phone: '0988776655', city: 'Đà Nẵng' },
+];
+
+const FIELDS = ['Giáo dục', 'Y tế', 'Hành chính công', 'Tài chính-Ngân hàng', 'Bảo hiểm', 'Chứng khoán', 'Tổ chức doanh nghiệp'];
+const SYSTEMS = ['MySign', 'Hóa đơn điện tử', 'Hợp đồng điện tử'];
+const STATUSES = ['Đang tích hợp', 'Hoàn thành tích hợp', 'Chưa tích hợp'];
+
+const App = () => {
+  const [activeView, setActiveView] = useState('Dashboard');
+  const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [data, setData] = useState(INITIAL_DATA);
+  const [editingItem, setEditingItem] = useState(null);
+
+  const [dbFilters, setDbFilters] = useState({ product: '', status: '', startDate: '', endDate: '' });
+  const [appliedDbFilters, setAppliedDbFilters] = useState({ product: '', status: '', startDate: '', endDate: '' });
+  
+  const [mgFilters, setMgFilters] = useState({ mst: '', name: '', field: '', status: '', system: '', startDate: '', endDate: '' });
+  const [appliedMgFilters, setAppliedMgFilters] = useState({ mst: '', name: '', field: '', status: '', system: '', startDate: '', endDate: '' });
+  
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  const dashboardData = useMemo(() => {
+    return data.filter(item => {
+      const matchProduct = !appliedDbFilters.product || item.system === appliedDbFilters.product;
+      const matchStatus = !appliedDbFilters.status || item.status === appliedDbFilters.status;
+      const matchStart = !appliedDbFilters.startDate || item.startDate >= appliedDbFilters.startDate;
+      const matchEnd = !appliedDbFilters.endDate || item.startDate <= appliedDbFilters.endDate;
+      return matchProduct && matchStatus && matchStart && matchEnd;
+    });
+  }, [appliedDbFilters, data]);
+
+  const stats = {
+    total: dashboardData.length,
+    completed: dashboardData.filter(d => d.status === 'Hoàn thành tích hợp').length,
+    inprogress: dashboardData.filter(d => d.status === 'Đang tích hợp').length,
+    pending: dashboardData.filter(d => d.status === 'Chưa tích hợp').length,
+  };
+
+  const filteredMgData = useMemo(() => {
+    return data.filter(item => {
+      return (
+        (!appliedMgFilters.mst || item.mst.includes(appliedMgFilters.mst)) &&
+        (!appliedMgFilters.name || item.name.toLowerCase().includes(appliedMgFilters.name.toLowerCase())) &&
+        (!appliedMgFilters.field || item.field === appliedMgFilters.field) &&
+        (!appliedMgFilters.system || item.system === appliedMgFilters.system) &&
+        (!appliedMgFilters.status || item.status === appliedMgFilters.status) &&
+        (!appliedMgFilters.startDate || item.startDate >= appliedMgFilters.startDate) &&
+        (!appliedMgFilters.endDate || item.startDate <= appliedMgFilters.endDate)
+      );
+    });
+  }, [appliedMgFilters, data]);
+
+  const paginatedData = filteredMgData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const handleUpdate = (updatedItem) => {
+    setData(data.map(d => d.id === updatedItem.id ? updatedItem : d));
+    setEditingItem(null);
+  };
+
+  return (
+    <div className="flex h-screen bg-gray-50 font-sans text-gray-900">
+      <aside className={`${isSidebarOpen ? 'w-64' : 'w-20'} bg-red-700 text-white transition-all duration-300 flex flex-col shadow-lg z-20`}>
+        <div className="p-6 flex items-center gap-3">
+          <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center font-bold text-red-700">V</div>
+          {isSidebarOpen && <span className="font-bold text-lg tracking-wide whitespace-nowrap">SME Management</span>}
+        </div>
+        <nav className="flex-1 px-4 py-6 space-y-2">
+          {[ {name: 'Dashboard', icon: <LayoutDashboard size={20}/>}, {name: 'Quản lý tích hợp', icon: <Building2 size={20}/>} ].map(item => (
+            <button key={item.name} onClick={() => setActiveView(item.name)} className={`w-full flex items-center gap-4 p-3 rounded-xl transition-all ${activeView === item.name ? 'bg-red-800 shadow-inner' : 'hover:bg-red-600'}`}>
+              {item.icon} {isSidebarOpen && <span className="font-medium">{item.name}</span>}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="flex-1 overflow-y-auto bg-gray-50">
+        <header className="bg-white p-4 shadow-sm flex justify-between items-center sticky top-0 z-10">
+          <button onClick={() => setSidebarOpen(!isSidebarOpen)} className="text-red-700 hover:bg-gray-100 p-2 rounded-xl transition-colors"><Menu size={20}/></button>
+          <h2 className="font-bold text-red-700 text-xl">{activeView}</h2>
+        </header>
+
+        <div className="p-6">
+          {activeView === 'Dashboard' ? (
+            <div className="space-y-6">
+              <div className="bg-white p-6 rounded-2xl shadow-md grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                <div><label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Sản phẩm</label>
+                  <select className="w-full border-gray-200 border p-2.5 rounded-xl mt-1 focus:ring-2 focus:ring-red-200 outline-none transition-all" onChange={(e) => setDbFilters({...dbFilters, product: e.target.value})}>
+                    <option value="">Tất cả</option>{SYSTEMS.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div><label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Trạng thái</label>
+                  <select className="w-full border-gray-200 border p-2.5 rounded-xl mt-1 focus:ring-2 focus:ring-red-200 outline-none transition-all" onChange={(e) => setDbFilters({...dbFilters, status: e.target.value})}>
+                    <option value="">Tất cả</option>{STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div><label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Từ ngày</label>
+                  <input type="date" className="w-full border-gray-200 border p-2.5 rounded-xl mt-1 focus:ring-2 focus:ring-red-200 outline-none transition-all" onChange={(e) => setDbFilters({...dbFilters, startDate: e.target.value})}/>
+                </div>
+                <div><label className="text-xs text-gray-500 font-bold uppercase mb-1 block">Đến ngày</label>
+                  <input type="date" className="w-full border-gray-200 border p-2.5 rounded-xl mt-1 focus:ring-2 focus:ring-red-200 outline-none transition-all" onChange={(e) => setDbFilters({...dbFilters, endDate: e.target.value})}/>
+                </div>
+                <button onClick={() => setAppliedDbFilters(dbFilters)} className="bg-red-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-800 transition-all shadow-md hover:shadow-lg">
+                  <Search size={16}/>Tìm kiếm
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                {[ {title: 'Tổng nhóm tích hợp', val: stats.total}, {title: 'Hoàn thành', val: stats.completed}, {title: 'Đang tích hợp', val: stats.inprogress}, {title: 'Chưa tích hợp', val: stats.pending}].map((card, i) => (
+                  <div key={i} className="bg-white p-6 rounded-2xl border-l-4 border-red-600 shadow-md">
+                    <p className="text-gray-500 text-sm font-semibold">{card.title}</p>
+                    <h3 className="text-3xl font-bold text-red-700 mt-2">{card.val}</h3>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl shadow-md p-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <input placeholder="MST / CCCD" className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" onChange={e => setMgFilters({...mgFilters, mst: e.target.value})}/>
+                <input placeholder="Tên doanh nghiệp" className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" onChange={e => setMgFilters({...mgFilters, name: e.target.value})}/>
+                <select className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" onChange={e => setMgFilters({...mgFilters, system: e.target.value})}><option value="">Sản phẩm</option>{SYSTEMS.map(s => <option key={s} value={s}>{s}</option>)}</select>
+                <select className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" onChange={e => setMgFilters({...mgFilters, field: e.target.value})}><option value="">Lĩnh vực</option>{FIELDS.map(f => <option key={f} value={f}>{f}</option>)}</select>
+                <select className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" onChange={e => setMgFilters({...mgFilters, status: e.target.value})}><option value="">Trạng thái</option>{STATUSES.map(s => <option key={s} value={s}>{s}</option>)}</select>
+                <input type="date" className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" placeholder="Từ ngày" onChange={e => setMgFilters({...mgFilters, startDate: e.target.value})}/>
+                <input type="date" className="border-gray-200 border p-2.5 rounded-xl w-full text-sm focus:ring-2 focus:ring-red-200 outline-none" placeholder="Đến ngày" onChange={e => setMgFilters({...mgFilters, endDate: e.target.value})}/>
+              </div>
+              
+              <div className="flex gap-3 mb-6">
+                <button onClick={() => {setMgFilters({mst:'', name:'', field:'', status:'', system:'', startDate:'', endDate:''}); setAppliedMgFilters({mst:'', name:'', field:'', status:'', system:'', startDate:'', endDate:''})}} className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all border border-gray-200"><RefreshCw size={16}/>Làm mới</button>
+                <button onClick={() => setAppliedMgFilters(mgFilters)} className="bg-red-700 hover:bg-red-800 text-white px-6 py-2.5 rounded-xl flex items-center gap-2 transition-all shadow-md hover:shadow-lg"><Search size={16}/>Tìm kiếm</button>
+                <button className="bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 ml-auto shadow-md"><Download size={16}/>Xuất Excel</button>
+              </div>
+
+              <div className="overflow-x-auto border border-gray-100 rounded-2xl shadow-sm">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-gray-50 text-gray-700 uppercase font-bold text-[10px]">
+                    <tr>
+                      {['STT', 'MST', 'Hệ thống', 'Tên DN', 'Lĩnh vực', 'Trạng thái', 'Bắt đầu', 'Kết thúc', 'Admin', 'Email', 'SĐT', 'Tỉnh', 'Thao tác'].map(h => <th key={h} className="p-4 border-b">{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedData.map((d, i) => (
+                      <tr key={d.id} className="border-b last:border-b-0 hover:bg-red-50/20 transition-all">
+                        <td className="p-4">{(currentPage-1)*10 + i + 1}</td>
+                        <td className="p-4 font-mono">{d.mst}</td>
+                        <td className="p-4 font-bold text-red-700">{d.system}</td>
+                        <td className="p-4 font-semibold text-gray-800">{d.name}</td>
+                        <td className="p-4">{d.field}</td>
+                        <td className="p-4"><span className={`px-3 py-1 rounded-full text-xs font-semibold ${d.status === 'Hoàn thành tích hợp' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{d.status}</span></td>
+                        <td className="p-4">{d.startDate}</td>
+                        <td className="p-4">{d.endDate}</td>
+                        <td className="p-4">{d.admin}</td>
+                        <td className="p-4">{d.email}</td>
+                        <td className="p-4">{d.phone}</td>
+                        <td className="p-4">{d.city}</td>
+                        <td className="p-4 text-red-700 font-bold cursor-pointer hover:underline" onClick={() => setEditingItem(d)}>Sửa</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {editingItem && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-8 animate-in fade-in duration-200">
+            <div className="flex justify-between items-center mb-6 border-b pb-4">
+              <h3 className="font-bold text-red-700 text-xl">Cập nhật tích hợp</h3>
+              <button onClick={() => setEditingItem(null)} className="hover:bg-gray-100 p-1 rounded-full"><X size={20}/></button>
+            </div>
+            <div className="grid grid-cols-2 gap-5">
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Tên doanh nghiệp</label><input className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.name} onChange={e => setEditingItem({...editingItem, name: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Trạng thái</label>
+                <select className="w-full border-gray-200 border p-3 rounded-xl" value={editingItem.status} onChange={e => setEditingItem({...editingItem, status: e.target.value})}>
+                  {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Ngày bắt đầu</label><input type="date" className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.startDate} onChange={e => setEditingItem({...editingItem, startDate: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Ngày kết thúc</label><input type="date" className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.endDate} onChange={e => setEditingItem({...editingItem, endDate: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Admin hệ thống</label><input className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.admin} onChange={e => setEditingItem({...editingItem, admin: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Email</label><input className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.email} onChange={e => setEditingItem({...editingItem, email: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Số điện thoại</label><input className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.phone} onChange={e => setEditingItem({...editingItem, phone: e.target.value})}/></div>
+              <div><label className="block text-xs text-gray-500 font-bold uppercase mb-2">Tỉnh/Thành phố</label><input className="w-full border-gray-200 border p-3 rounded-xl" defaultValue={editingItem.city} onChange={e => setEditingItem({...editingItem, city: e.target.value})}/></div>
+            </div>
+            <button onClick={() => handleUpdate(editingItem)} className="w-full bg-red-700 hover:bg-red-800 text-white p-4 rounded-xl mt-8 flex items-center justify-center gap-2 font-bold shadow-lg transition-all"><Save size={18}/> Lưu thay đổi</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
